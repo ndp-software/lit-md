@@ -1,6 +1,6 @@
 {
   "name": "@ndp-software/lit-md",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Literate test files that generate README.md",
   "license": "UNLICENSED -- All rights reserved. See LICENSE file.",
   "author": "Andy Peterson <andy@ndpsoftware.com>",
@@ -29,7 +29,7 @@
   },
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
+      "types": "./dist/src/index.d.ts",
       "import": "./dist/index.js"
     }
   },
@@ -63,7 +63,7 @@
     "clean": "rm -rf dist"
   },
   "devDependencies": {
-    "@types/node": "^25",
+    "@types/node": "^26",
     "esbuild": "^0.27.3",
     "typescript": "^5"
   }

@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     /* Visit https://aka.ms/tsconfig to read more about this file */
+    "rootDir": ".",
 
     /* Language and Environment */
     "target": "esnext",
@@ -13,7 +14,6 @@
     "moduleResolution": "nodenext",                       /* Specify how TypeScript looks up a file from a given module specifier. */
     "allowJs": true,                                     /* Allow JavaScript files to be a part of your program. Use the 'checkJS' option to get errors from these files. */
     "outDir": "./dist",
-    "noEmit": true,                                   /* Disable emitting files from a compilation. */
     "allowSyntheticDefaultImports": true,             /* Allow 'import x from y' when a module doesn't have a default export. */
     "allowImportingTsExtensions": true,
     "esModuleInterop": false,                             /* Emit additional JavaScript to ease support for importing CommonJS modules. This enables 'allowSyntheticDefaultImports' for type compatibility. */
@@ -26,5 +26,8 @@
       "skipLibCheck": true                                 /* Skip type checking all .d.ts files. */
 
   },
+  "include": [
+    "src/**/*.ts"
+  ],
   "exclude": ["node_modules"]
 }
