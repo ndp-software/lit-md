@@ -41,16 +41,12 @@
   ],
   "scripts": {
     "readme": "node ./src/cli.ts --test --typecheck --out ./README.md src/docs/README.lit-md.ts",
-
     "test": "node --test './test/**/*.test.ts'",
     "test:acceptance": "node src/cli.ts --match-snapshot test/acceptance/*.ts test/acceptance/*.js",
     "test:acceptance:update": "node src/cli.ts -u test/acceptance/*.ts test/acceptance/*.js",
     "test:match": "node src/cli.ts --match-snapshot test/acceptance/*.ts test/acceptance/*.js",
-
     "typecheck": "tsc -p ./tsconfig.check.json",
-
     "verify": "npm run typecheck && npm run test && node ./src/cli.ts --test --typecheck --dryrun src/docs/README.lit-md.ts",
-
     "build": "npm run build:types && npm run build:js",
     "build:all": "npm run clean && npm run readme && npm run build",
     "build:types": "tsc -p tsconfig.build.json",
@@ -58,13 +54,12 @@
     "build:js:index": "esbuild ./src/index.ts --bundle --format=esm --platform=node --target=es2022 --sourcemap --external:typescript --outfile=./dist/index.js",
     "build:js": "npm run build:js:cli && npm run build:js:index",
     "build:docs": "find src/docs -name '*.lit-md.ts' | grep -v README | xargs node src/cli.ts --outDir ./docs",
-
     "prepublishOnly": "npm run clean && npm run verify && npm run build",
     "clean": "rm -rf dist"
   },
   "devDependencies": {
     "@types/node": "^26",
-    "esbuild": "^0.27.3",
+    "esbuild": "^0.28.2",
     "typescript": "^5"
   }
 }
