@@ -1,4 +1,5 @@
-import ts from 'typescript'
+import * as ts from 'typescript/ast'
+import { API } from 'typescript/sync'
 import { spawnSync } from 'node:child_process'
 import { writeFileSync, mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { join, isAbsolute } from 'node:path'
@@ -35,7 +36,17 @@ export type DocNode = ProseNode | CodeNode | OutputFileDisplayNode | DescribeNod
 export function parse(src: string, lang = 'typescript', filePath?: string): DocNode[] {
   if (!src.trim()) return []
 
-  const sf = ts.createSourceFile('input.ts', src, ts.ScriptTarget.Latest, true)
+  const api = new API()
+  const sourceFile = api.createSourceFile('input.ts', src)
+  try {
+    return parseSourceFile(src, lang, filePath, sourceFile.sourceFile)
+  } finally {
+    sourceFile.dispose()
+    api.close()
+  }
+}
+
+function parseSourceFile(src: string, lang: string, filePath: string | undefined, sf: ts.SourceFile): DocNode[] {
   const nodes: DocNode[] = []
   const processedCommentRanges = new Set<number>()
   let pendingFileLabel: string | undefined = undefined
@@ -306,7 +317,7 @@ function readBoolOption(prop: ts.PropertyAssignment | undefined): boolean {
   if (!prop) return true
   const init = prop.initializer
   if (init.kind === ts.SyntaxKind.FalseKeyword) return false
-  if (ts.isStringLiteralLike(init) && init.text === 'hidden') return false
+  if (ts.isStringLiteralLikeNode(init) && init.text === 'hidden') return false
   return true
 }
 
@@ -351,7 +362,7 @@ function codeNode(lang: string, text: string, title?: string): CodeNode {
 
 function getStringArg(call: ts.CallExpression, index: number): string | null {
   const arg = call.arguments[index]
-  if (arg && ts.isStringLiteralLike(arg)) return arg.text
+  if (arg && ts.isStringLiteralLikeNode(arg)) return arg.text
   return null
 }
 
@@ -697,13 +708,13 @@ function processShellExampleInputFiles(opts: ts.ObjectLiteralExpression, nodes: 
     const displayProp = getProp(el, 'display')
     const displayContent = readBoolOption(displayProp)
 
-    if (!pathProp || !ts.isStringLiteralLike(pathProp.initializer)) continue
+    if (!pathProp || !ts.isStringLiteralLikeNode(pathProp.initializer)) continue
     const filePath = pathProp.initializer.text
 
     const displayPath = readBoolOption(displayPathProp)
     const summary = readFlag(summaryProp)
 
-    if (contentProp && displayContent && ts.isStringLiteralLike(contentProp.initializer)) {
+    if (contentProp && displayContent && ts.isStringLiteralLikeNode(contentProp.initializer)) {
       const content = contentProp.initializer.text
       const lang = getLanguageFromExtension(filePath)
       
@@ -772,10 +783,10 @@ function processShellExampleOutputFiles(
     const displayPathProp = getProp(el, 'displayPath')
     const summaryProp = getProp(el, 'summary')
     
-    const display = displayProp && ts.isStringLiteralLike(displayProp.initializer)
+    const display = displayProp && ts.isStringLiteralLikeNode(displayProp.initializer)
       ? displayProp.initializer.text : undefined
 
-    if (!pathProp || !ts.isStringLiteralLike(pathProp.initializer)) continue
+    if (!pathProp || !ts.isStringLiteralLikeNode(pathProp.initializer)) continue
     const filePath = pathProp.initializer.text
     const lang = getLanguageFromExtension(filePath)
 
@@ -792,7 +803,7 @@ function processShellExampleOutputFiles(
           : `Matches \`${regexText}\`.`
         nodes.push({ kind: 'prose', text: proseText, terminal: true })
       }
-    } else if (containsProp && ts.isStringLiteralLike(containsProp.initializer)) {
+    } else if (containsProp && ts.isStringLiteralLikeNode(containsProp.initializer)) {
       const text = containsProp.initializer.text
       const isMultiLine = text.includes('\n')
       if (!isMultiLine && text.length < OUTPUT_FILE_INLINE_LIMIT) {
@@ -858,8 +869,8 @@ function extractStaticInputFiles(opts: ts.ObjectLiteralExpression): Array<InputF
     if (!ts.isObjectLiteralExpression(el)) continue
     const pathProp = getProp(el, 'path')
     const contentProp = getProp(el, 'content')
-    if (!pathProp || !ts.isStringLiteralLike(pathProp.initializer)) continue
-    if (!contentProp || !ts.isStringLiteralLike(contentProp.initializer)) continue
+    if (!pathProp || !ts.isStringLiteralLikeNode(pathProp.initializer)) continue
+    if (!contentProp || !ts.isStringLiteralLikeNode(contentProp.initializer)) continue
     result.push({ path: pathProp.initializer.text, content: contentProp.initializer.text })
   }
   return result
@@ -889,7 +900,7 @@ function isExecutionNeeded(opts: ts.ObjectLiteralExpression): boolean {
     const matchesProp = getProp(el, 'matches')
     
     // display !== 'none' means we need to execute
-    const display = displayProp && ts.isStringLiteralLike(displayProp.initializer)
+    const display = displayProp && ts.isStringLiteralLikeNode(displayProp.initializer)
       ? displayProp.initializer.text : undefined
     
     // Need execution if display is not 'none' AND (no contains/matches OR they're multi-line)
@@ -900,7 +911,7 @@ function isExecutionNeeded(opts: ts.ObjectLiteralExpression): boolean {
         // No inline assertion - need to execute to get full file content
         return true
       }
-      if (containsProp && ts.isStringLiteralLike(containsProp.initializer)) {
+      if (containsProp && ts.isStringLiteralLikeNode(containsProp.initializer)) {
         const text = containsProp.initializer.text
         if (text.includes('\n') || text.length >= OUTPUT_FILE_INLINE_LIMIT) {
           // Multi-line or long content - need to execute
@@ -924,7 +935,7 @@ function extractOutputFilePaths(opts: ts.ObjectLiteralExpression): string[] {
   for (const el of outputFilesProp.initializer.elements) {
     if (!ts.isObjectLiteralExpression(el)) continue
     const pathProp = getProp(el, 'path')
-    if (pathProp && ts.isStringLiteralLike(pathProp.initializer)) {
+    if (pathProp && ts.isStringLiteralLikeNode(pathProp.initializer)) {
       paths.push(pathProp.initializer.text)
     }
   }
@@ -1009,7 +1020,7 @@ function appendShellExampleAnnotations(
           // This shouldn't happen now since we throw on errors
           lines.push(`# [ERROR] stdout unavailable (execution failed)`)
         }
-      } else if (containsProp && ts.isStringLiteralLike(containsProp.initializer)) {
+      } else if (containsProp && ts.isStringLiteralLikeNode(containsProp.initializer)) {
         // Show contains assertion only if display is not true
         lines.push(containsProp.initializer.text)
       }
@@ -1023,13 +1034,13 @@ function appendShellExampleAnnotations(
         const displayPathProp = getProp(el, 'displayPath')
         const summaryProp = getProp(el, 'summary')
 
-        if (!pathProp || !ts.isStringLiteralLike(pathProp.initializer)) continue
+        if (!pathProp || !ts.isStringLiteralLikeNode(pathProp.initializer)) continue
         const filePath = pathProp.initializer.text
 
         const displayPath = readBoolOption(displayPathProp)
         const summary = readFlag(summaryProp)
 
-        if (contentProp && ts.isStringLiteralLike(contentProp.initializer)) {
+        if (contentProp && ts.isStringLiteralLikeNode(contentProp.initializer)) {
           const content = contentProp.initializer.text
           const lang = getLanguageFromExtension(filePath)
           // Only add single-line annotation for C-style languages; others emit a separate code block
