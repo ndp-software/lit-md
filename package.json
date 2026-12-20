@@ -1,6 +1,6 @@
 {
   "name": "@ndp-software/lit-md",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Literate test files that generate README.md",
   "license": "UNLICENSED -- All rights reserved. See LICENSE file.",
   "author": "Andy Peterson <andy@ndpsoftware.com>",
@@ -54,11 +54,12 @@
     "build:js:index": "esbuild ./src/index.ts --bundle --format=esm --platform=node --target=es2022 --sourcemap --external:typescript --outfile=./dist/index.js",
     "build:js": "npm run build:js:cli && npm run build:js:index",
     "build:docs": "find src/docs -name '*.lit-md.ts' | grep -v README | xargs node src/cli.ts --outDir ./docs",
-    "prepublishOnly": "npm run clean && npm run verify && npm run build",
+    "prepublishOnly": "npm run verify",
+    "prepack": "npm run clean && npm run build",
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
